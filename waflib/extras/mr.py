@@ -13,6 +13,7 @@ import itertools as it
 import os, sys
 from waflib import Utils, Logs, Context, Options, Configure, Errors
 import json
+import pathlib
 import tempfile
 import re
 import shutil
@@ -1165,8 +1166,9 @@ class MR(object):
             # of $HOME -- not sure what exactly the cause is, it registers repos as
             # [toplevel/repodir] instead of [/root/path/to/repodir].
             if not node:
-                assert path.startswith(ctx.path.encode('utf-8'))
-                node=ctx.path.parent.find_node(path)
+                comp_path=pathlib.Path(path)
+                assert str(ctx.path).find(str(comp_path.parent)) != -1, "Could not find mr component path. Bug?"
+                node=ctx.toplevel.find_node(comp_path.name)
                 Logs.debug('mr: wierd mr-register-behaviour-fix applied.')
                 assert node # or fix failed
 
