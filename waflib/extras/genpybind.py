@@ -31,14 +31,17 @@ def configure(cfg):
         cfg.find_program("genpybind", var="GENPYBIND")
 
     # find clang resource dir for builtin headers
-    cfg.env.GENPYBIND_RESOURCE_DIR = os.path.join(
-            cfg.cmd_and_log(cfg.env.LLVM_CONFIG + ["--libdir"]).strip(),
-            "clang",
-            cfg.cmd_and_log(cfg.env.LLVM_CONFIG + ["--version"]).strip())
-    if os.path.exists(cfg.env.GENPYBIND_RESOURCE_DIR):
-        cfg.msg("Checking clang resource dir", cfg.env.GENPYBIND_RESOURCE_DIR)
+    llvm_libdir = cfg.cmd_and_log(cfg.env.LLVM_CONFIG + ["--libdir"]).strip()
+    llvm_version = cfg.cmd_and_log(cfg.env.LLVM_CONFIG + ["--version"]).strip()
+    for version in (llvm_version, llvm_version.split(".")[0]):
+        resource_dir = os.path.join(llvm_libdir, "clang", version)
+        if os.path.exists(resource_dir):
+            cfg.env.GENPYBIND_RESOURCE_DIR = resource_dir
+            cfg.msg("Checking clang resource dir", cfg.env.GENPYBIND_RESOURCE_DIR)
+            break
     else:
         cfg.fatal("Clang resource dir not found")
+
     cfg.env.GENPYBIND_ARG_OUTPUT_FILES_SUPPORTED = check_arg_genpybind_output_files(cfg)
 
     # check for pybind11 headers
