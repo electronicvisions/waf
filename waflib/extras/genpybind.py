@@ -42,6 +42,8 @@ def configure(cfg):
     else:
         cfg.fatal("Clang resource dir not found")
 
+    cfg.env.GENPYBIND_INCLUDEDIR = cfg.cmd_and_log(cfg.env.LLVM_CONFIG + ["--includedir"]).strip()
+
     cfg.env.GENPYBIND_ARG_OUTPUT_FILES_SUPPORTED = check_arg_genpybind_output_files(cfg)
 
     # check for pybind11 headers
@@ -224,8 +226,15 @@ class genpybind(Task.Task): # pylint: disable=invalid-name
         if hasattr(self, "defines"):
             args.extend("-D{}".format(p) for p in self.defines)
 
+        # clang 15 cannot parse the headers of a recent libstdc++ (<format>, <ranges>):
+        # use clang's own library instead (as the waf of the older BSS-2 releases does)
+        args.append("-stdlib=libc++")
+
         # point to clang resource dir, if specified
         if resource_dir:
             args.append("-resource-dir={}".format(resource_dir))
+
+        args.append("-I{}".format(os.path.join(self.env.GENPYBIND_INCLUDEDIR, "c++", "v1")))
+        args.append("-I{}".format(os.path.join(self.env.GENPYBIND_INCLUDEDIR, "x86_64-unknown-linux-gnu", "c++", "v1")))
 
         return args
